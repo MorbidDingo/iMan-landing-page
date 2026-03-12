@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>iMan — One Card. Every Door. Every Transaction.</title>
+    <meta name="description" content="Unified smart card infrastructure for campuses, gyms, and institutions.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link
+        href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap"
+        rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Syne', 'sans-serif'],
+                        body: ['DM Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        void: '#05030f',
+                        'v-deep': '#08051a',
+                        'v-mid': '#0e0a28',
+                        'v-surface': '#130f35',
+                        'v-card': '#1a1542',
+                        violet: { 400: '#a78bfa', 500: '#8b5cf6', 600: '#7c3aed', 700: '#6d28d9' },
+                        indigo: { 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5' },
+                        amber: { 400: '#fbbf24', 500: '#f59e0b' },
+                        teal: { 400: '#2dd4bf', 500: '#14b8a6' },
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: #05030f;
+            color: #e2e0ff;
+            overflow-x: hidden;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4,
+        h5 {
+            font-family: 'Syne', sans-serif;
+        }
+
+        /* ── Noise grain overlay ── */
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 9999;
+            opacity: 0.025;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            background-size: 128px;
+        }
+
+        /* ── Orb glow backgrounds ── */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            pointer-events: none;
+        }
+
+        /* ── Glass card ── */
+        .glass {
+            background: rgba(19, 15, 53, 0.6);
+            border: 1px solid rgba(139, 92, 246, 0.15);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+        }
+
+        .glass-light {
+            background: rgba(26, 21, 66, 0.5);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        /* ── Gradient text ── */
+        .grad-text-violet {
+            background: linear-gradient(135deg, #c4b5fd 0%, #8b5cf6 50%, #6366f1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .grad-text-amber {
+            background: linear-gradient(135deg, #fde68a 0%, #f59e0b 60%, #d97706 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* ── Nav pill ── */
+        .nav-pill {
+            background: rgba(19, 15, 53, 0.8);
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            backdrop-filter: blur(20px);
+        }
+
+        /* ── Scroll reveal ── */
+        .reveal {
+            opacity: 0;
+            transform: translateY(32px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal-left {
+            opacity: 0;
+            transform: translateX(-32px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal-right {
+            opacity: 0;
+            transform: translateX(32px);
+            transition: opacity 0.8s cubic-bezier(0.16, 1, 0.3, 1), transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .reveal.active,
+        .reveal-left.active,
+        .reveal-right.active {
+            opacity: 1;
+            transform: translate(0, 0);
+        }
+
+        .d1 {
+            transition-delay: 100ms;
+        }
+
+        .d2 {
+            transition-delay: 200ms;
+        }
+
+        .d3 {
+            transition-delay: 300ms;
+        }
+
+        /* ── Animations ── */
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-16px);
+            }
+        }
+
+        @keyframes orb-drift {
+
+            0%,
+            100% {
+                transform: translate(0, 0) scale(1);
+            }
+
+            33% {
+                transform: translate(30px, -20px) scale(1.05);
+            }
+
+            66% {
+                transform: translate(-20px, 15px) scale(0.97);
+            }
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(0.95);
+                opacity: 0.6;
+            }
+
+            50% {
+                transform: scale(1.05);
+                opacity: 0.3;
+            }
+
+            100% {
+                transform: scale(0.95);
+                opacity: 0.6;
+            }
+        }
+
+        @keyframes scan-line {
+            0% {
+                top: 0%;
+                opacity: 0.6;
+            }
+
+            100% {
+                top: 100%;
+                opacity: 0;
+            }
+        }
+
+        @keyframes tick {
+            0% {
+                opacity: 0.3;
+            }
+
+            50% {
+                opacity: 1;
+            }
+
+            100% {
+                opacity: 0.3;
+            }
+        }
+
+        @keyframes shimmer {
+            from {
+                background-position: -200% center;
+            }
+
+            to {
+                background-position: 200% center;
+            }
+        }
+
+        @keyframes count-up {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .float {
+            animation: float 7s ease-in-out infinite;
+        }
+
+        .orb-drift {
+            animation: orb-drift 12s ease-in-out infinite;
+        }
+
+        .pulse-ring {
+            animation: pulse-ring 3s ease-in-out infinite;
+        }
+
+        .tick {
+            animation: tick 2s ease-in-out infinite;
+        }
+
+        /* ── Feature card hover ── */
+        .feat-card {
+            transition: transform 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .feat-card:hover {
+            transform: translateY(-6px);
+            border-color: rgba(139, 92, 246, 0.4) !important;
+            box-shadow: 0 20px 60px rgba(109, 40, 217, 0.15), 0 0 0 1px rgba(139, 92, 246, 0.2);
+        }
+
+        /* ── Scrollbar hide ── */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* ── Button ── */
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #6366f1);
+            box-shadow: 0 0 30px rgba(124, 58, 237, 0.35), 0 4px 20px rgba(99, 102, 241, 0.2);
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 0 50px rgba(124, 58, 237, 0.55), 0 8px 32px rgba(99, 102, 241, 0.35);
+            transform: translateY(-2px);
+        }
+
+        .btn-amber {
+            background: linear-gradient(135deg, #f59e0b, #d97706);
+            box-shadow: 0 0 24px rgba(245, 158, 11, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .btn-amber:hover {
+            box-shadow: 0 0 40px rgba(245, 158, 11, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .btn-ghost {
+            background: rgba(139, 92, 246, 0.08);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            transition: all 0.3s ease;
+        }
+
+        .btn-ghost:hover {
+            background: rgba(139, 92, 246, 0.15);
+            border-color: rgba(139, 92, 246, 0.45);
+        }
+
+        /* Connection lines (decorative) */
+        .conn-line {
+            position: absolute;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.4), transparent);
+        }
+
+        /* Dot grid */
+        .dot-grid {
+            background-image: radial-gradient(rgba(139, 92, 246, 0.18) 1px, transparent 1px);
+            background-size: 28px 28px;
+        }
+
+        /* Step connector */
+        .step-line {
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.5), rgba(99, 102, 241, 0.3));
+        }
+
+        /* Live dot */
+        .live-dot::before {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border-radius: 50%;
+            background: rgba(74, 222, 128, 0.25);
+            animation: pulse-ring 2s ease-in-out infinite;
+        }
+
+        /* Shimmer loading bar */
+        .shimmer-bar {
+            background: linear-gradient(90deg, rgba(139, 92, 246, 0.1) 0%, rgba(139, 92, 246, 0.35) 50%, rgba(139, 92, 246, 0.1) 100%);
+            background-size: 200% auto;
+            animation: shimmer 2s linear infinite;
+        }
+
+        /* Icon glow */
+        .icon-glow {
+            filter: drop-shadow(0 0 8px rgba(139, 92, 246, 0.6));
+        }
+
+        /* Section divider */
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.3), rgba(99, 102, 241, 0.3), transparent);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- ═══ NAVIGATION ═══ -->
+    <nav class="fixed w-full z-50 pt-5 px-4 sm:px-8" id="navbar">
+        <div class="max-w-7xl mx-auto nav-pill rounded-2xl px-6 py-3 flex justify-between items-center">
+            <!-- Logo -->
+            <div class="flex items-center gap-3 cursor-pointer" onclick="window.scrollTo({top:0,behavior:'smooth'})">
+                <div class="w-8 h-8 rounded-lg btn-primary flex items-center justify-center">
+                    <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                            d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0">
+                        </path>
+                    </svg>
+                </div>
+                <span class="font-display font-bold text-xl text-white tracking-tight">iMan</span>
+            </div>
+
+            <!-- Links -->
+            <div class="hidden md:flex items-center gap-7 text-sm font-medium">
+                <a href="#features" class="text-white/50 hover:text-white/90 transition-colors">Modules</a>
+                <a href="#platform" class="text-white/50 hover:text-white/90 transition-colors">Platform</a>
+                <a href="#how-it-works" class="text-white/50 hover:text-white/90 transition-colors">How it Works</a>
+                <a href="https://iman-lldhk.ondigitalocean.app/kiosk" target="_blank"
+                    class="text-amber-400 hover:text-amber-300 transition-colors flex items-center gap-1.5">
+                    Live Kiosk
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <!-- CTA -->
+            <a href="#cta"
+                class="btn-primary hidden md:flex text-white text-sm font-semibold px-5 py-2.5 rounded-xl items-center gap-2">
+                Book Demo
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3">
+                    </path>
+                </svg>
+            </a>
+        </div>
+    </nav>
+
+
+    <!-- ═══ HERO ═══ -->
+    <section class="relative min-h-screen flex items-center overflow-hidden pt-24 pb-16" style="background: #05030f;">
+
+        <!-- Orbs -->
+        <div class="orb orb-drift w-[600px] h-[600px] -top-40 -right-40"
+            style="background: radial-gradient(circle, rgba(109,40,217,0.35) 0%, rgba(79,70,229,0.15) 50%, transparent 75%);">
+        </div>
+        <div class="orb w-[500px] h-[500px] -bottom-60 -left-20"
+            style="background: radial-gradient(circle, rgba(45,212,191,0.12) 0%, rgba(99,102,241,0.08) 50%, transparent 75%); animation: orb-drift 16s ease-in-out infinite reverse;">
+        </div>
+        <div class="orb w-[300px] h-[300px] top-1/3 left-1/2 -translate-x-1/2"
+            style="background: radial-gradient(circle, rgba(139,92,246,0.12) 0%, transparent 70%);"></div>
+
+        <!-- Dot grid -->
+        <div class="absolute inset-0 dot-grid opacity-40 pointer-events-none"></div>
+
+        <!-- Decorative connection lines -->
+        <div class="absolute top-1/3 left-0 right-0 conn-line opacity-30"></div>
+        <div class="absolute top-2/3 left-0 right-0 conn-line opacity-20"></div>
+
+        <!-- Floating node labels (like reference image) -->
+        <div class="absolute top-1/4 left-12 hidden lg:flex items-center gap-3 opacity-60">
+            <div class="w-8 h-8 rounded-full glass flex items-center justify-center border border-violet-500/30">
+                <div class="w-2 h-2 rounded-full bg-violet-400"></div>
+            </div>
+            <div>
+                <p class="text-white/80 text-xs font-display font-semibold">Campus Gate</p>
+                <p class="text-white/35 text-xs">1,240 taps today</p>
+            </div>
+        </div>
+        <div class="absolute top-1/3 right-16 hidden lg:flex items-center gap-3 opacity-60">
+            <div>
+                <p class="text-white/80 text-xs font-display font-semibold text-right">Canteen POS</p>
+                <p class="text-white/35 text-xs text-right">₹48,200 processed</p>
+            </div>
+            <div class="w-8 h-8 rounded-full glass flex items-center justify-center border border-indigo-500/30">
+                <div class="w-2 h-2 rounded-full bg-indigo-400"></div>
+            </div>
+        </div>
+        <div class="absolute bottom-1/3 left-16 hidden lg:flex items-center gap-3 opacity-50">
+            <div class="w-8 h-8 rounded-full glass flex items-center justify-center border border-teal-500/30">
+                <div class="w-2 h-2 rounded-full bg-teal-400"></div>
+            </div>
+            <div>
+                <p class="text-white/80 text-xs font-display font-semibold">Bus Fleet</p>
+                <p class="text-white/35 text-xs">12 routes active</p>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 relative z-10 w-full">
+            <div class="grid lg:grid-cols-2 gap-16 items-center">
+
+                <!-- Left: Copy -->
+                <div class="reveal-left">
+                    <!-- Badge -->
+                    <div
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full glass text-xs font-medium text-violet-300 mb-8 border border-violet-500/20">
+                        <span class="w-1.5 h-1.5 rounded-full bg-green-400 relative live-dot"></span>
+                        Universal Smart Card Infrastructure
+                    </div>
+
+                    <h1 class="font-display font-bold leading-[1.05] mb-7 tracking-tight">
+                        <span class="text-5xl sm:text-6xl lg:text-7xl block text-white/95">One Card.</span>
+                        <span class="text-5xl sm:text-6xl lg:text-7xl block grad-text-violet">Every Door.</span>
+                        <span class="text-5xl sm:text-6xl lg:text-7xl block grad-text-amber">Every Transaction.</span>
+                    </h1>
+
+                    <p class="text-white/45 text-lg leading-relaxed mb-10 max-w-lg font-light">
+                        Replace cash, manual registers, and fragmented systems. iMan unifies payments, access control,
+                        and tracking into a single durable RFID card — for schools, gyms, and institutions.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <a href="#cta"
+                            class="btn-amber text-white font-semibold px-8 py-4 rounded-xl text-center text-base">
+                            Book a Demo
+                        </a>
+                        <a href="https://iman-lldhk.ondigitalocean.app/kiosk" target="_blank"
+                            class="btn-ghost text-white/80 font-medium px-8 py-4 rounded-xl text-center text-base flex items-center justify-center gap-2">
+                            See the Kiosk Live
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                            </svg>
+                        </a>
+                    </div>
+
+                    <!-- Trust strip -->
+                    <div class="mt-12 flex items-center gap-6 text-xs text-white/30 font-medium">
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                                </path>
+                            </svg>
+                            Bank-grade Security
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                            </svg>
+                            True Offline Mode
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <svg class="w-4 h-4 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            Setup in Weeks
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Dashboard mockup -->
+                <div class="relative reveal-right d2 float">
+                    <!-- Glow behind card -->
+                    <div
+                        class="absolute inset-0 bg-gradient-to-tr from-violet-600/20 via-indigo-600/15 to-teal-500/10 rounded-3xl blur-3xl scale-110">
+                    </div>
+
+                    <div class="relative glass rounded-3xl p-5 shadow-2xl border border-violet-500/20 overflow-hidden"
+                        style="background: rgba(14, 10, 40, 0.75);">
+                        <!-- Scan line animation -->
+                        <div class="absolute left-0 right-0 h-px bg-gradient-to-r from-transparent via-violet-400/50 to-transparent pointer-events-none"
+                            style="animation: scan-line 3s linear infinite; top: 0;"></div>
+
+                        <!-- Top bar -->
+                        <div class="flex items-center justify-between mb-5 pb-4 border-b border-white/5">
+                            <div>
+                                <p class="font-display font-semibold text-white text-sm">Admin Dashboard</p>
+                                <p class="text-white/30 text-xs mt-0.5">iMan Control Center</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-1.5 h-1.5 rounded-full bg-green-400 relative live-dot"></span>
+                                <span class="text-green-400 text-xs font-medium">Live</span>
+                            </div>
+                        </div>
+
+                        <!-- Stat row -->
+                        <div class="grid grid-cols-3 gap-3 mb-5">
+                            <div class="glass-light rounded-2xl p-3 text-center">
+                                <p class="text-violet-400 font-display font-bold text-xl">2,841</p>
+                                <p class="text-white/30 text-xs mt-0.5">Active Cards</p>
+                            </div>
+                            <div class="glass-light rounded-2xl p-3 text-center">
+                                <p class="text-amber-400 font-display font-bold text-xl">₹1.2L</p>
+                                <p class="text-white/30 text-xs mt-0.5">Today's Vol</p>
+                            </div>
+                            <div class="glass-light rounded-2xl p-3 text-center">
+                                <p class="text-teal-400 font-display font-bold text-xl">99.2%</p>
+                                <p class="text-white/30 text-xs mt-0.5">Uptime</p>
+                            </div>
+                        </div>
+
+                        <!-- Student rows -->
+                        <div class="space-y-2.5 mb-5">
+                            <div
+                                class="glass-light rounded-2xl px-4 py-3 flex items-center gap-3 hover:border-violet-500/30 transition-colors cursor-pointer">
+                                <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-display font-bold text-white shrink-0"
+                                    style="background: linear-gradient(135deg, #8b5cf6, #6366f1);">RS</div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-white text-sm font-medium truncate">Rahul Sharma</p>
+                                    <p class="text-white/30 text-xs">Class 10-A • #8992</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="text-green-400 font-display font-semibold text-sm">₹1,250</p>
+                                    <p class="text-white/25 text-xs">wallet</p>
+                                </div>
+                            </div>
+                            <div
+                                class="glass-light rounded-2xl px-4 py-3 flex items-center gap-3 cursor-pointer hover:border-violet-500/30 transition-colors">
+                                <div class="w-9 h-9 rounded-full flex items-center justify-center text-xs font-display font-bold text-white shrink-0"
+                                    style="background: linear-gradient(135deg, #f59e0b, #ef4444);">AP</div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-white text-sm font-medium truncate">Anya Patel</p>
+                                    <p class="text-white/30 text-xs">Class 8-C • #3321</p>
+                                </div>
+                                <div class="text-right shrink-0">
+                                    <p class="text-red-400 font-display font-semibold text-sm">₹40</p>
+                                    <p class="text-white/25 text-xs">low bal</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Live feed -->
+                        <div class="glass-light rounded-2xl p-4">
+                            <p class="text-white/30 text-xs font-display font-semibold uppercase tracking-widest mb-3">
+                                Live Feed</p>
+                            <div class="space-y-2.5">
+                                <div class="flex items-center gap-3 tick" style="animation-delay: 0s;">
+                                    <span class="text-white/25 text-xs font-mono w-14 shrink-0">12:45:01</span>
+                                    <span class="text-xs font-medium w-16 text-amber-400 shrink-0">LIBRARY</span>
+                                    <span class="text-white/45 text-xs truncate">Book issued (978-3)</span>
+                                </div>
+                                <div class="flex items-center gap-3 tick" style="animation-delay: 0.4s;">
+                                    <span class="text-white/25 text-xs font-mono w-14 shrink-0">12:44:32</span>
+                                    <span class="text-xs font-medium w-16 text-green-400 shrink-0">CANTEEN</span>
+                                    <span class="text-white/45 text-xs truncate">-₹120 (Kiosk-2)</span>
+                                </div>
+                                <div class="flex items-center gap-3 tick" style="animation-delay: 0.8s;">
+                                    <span class="text-white/25 text-xs font-mono w-14 shrink-0">12:42:15</span>
+                                    <span class="text-xs font-medium w-16 text-violet-400 shrink-0">LAB ACC</span>
+                                    <span class="text-white/45 text-xs truncate">Access granted (Bio)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating purchase card -->
+                    <div
+                        class="absolute -bottom-6 -left-6 glass rounded-2xl px-4 py-3 flex items-center gap-3 shadow-xl border border-violet-500/20 backdrop-blur-xl">
+                        <div
+                            class="w-9 h-9 bg-green-500/15 rounded-xl flex items-center justify-center text-green-400 shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M5 13l4 4L19 7"></path>
+                            </svg>
+                        </div>
+                        <div>
+                            <p class="text-white/40 text-xs">Meal Purchased</p>
+                            <p class="text-white font-display font-semibold text-sm">₹120 <span
+                                    class="text-white/30 font-normal text-xs">• 12:30 PM</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ═══ PROBLEM STATEMENT ═══ -->
+    <section class="py-24 relative overflow-hidden">
+        <div class="divider mb-0"></div>
+        <div class="absolute inset-0" style="background: #080516;"></div>
+        <div class="max-w-4xl mx-auto px-4 text-center relative z-10 reveal py-24">
+            <p class="text-violet-400 font-display font-semibold tracking-widest uppercase text-xs mb-4">The Problem</p>
+            <h2 class="font-display font-bold text-4xl md:text-5xl text-white/90 mb-8 leading-tight tracking-tight">
+                Managing a campus shouldn't require<br>
+                <span class="grad-text-violet">five disconnected systems.</span>
+            </h2>
+            <p class="text-white/40 text-lg leading-relaxed font-light max-w-2xl mx-auto">
+                Cash in canteens causes delays. Manual registers get lost. Bus tracking is unreliable. Facility access
+                goes unmonitored.
+                <br /><br />
+                <span class="text-white/70 font-medium">iMan centralizes your entire infrastructure into one secure,
+                    durable RFID card.</span>
+            </p>
+        </div>
+        <div class="divider mt-0"></div>
+    </section>
+
+
+    <!-- ═══ FEATURES SLIDER ═══ -->
+    <section id="features" class="py-32 relative overflow-hidden" style="background: #05030f;">
+        <div class="orb w-[700px] h-[700px] -top-40 left-1/2 -translate-x-1/2"
+            style="background: radial-gradient(circle, rgba(109,40,217,0.18) 0%, transparent 70%); pointer-events: none;">
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 mb-14 relative z-10 reveal">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-8">
+                <div>
+                    <p class="text-violet-400 font-display font-semibold tracking-widest uppercase text-xs mb-3">
+                        Platform Modules</p>
+                    <h3 class="font-display font-bold text-4xl md:text-5xl text-white tracking-tight">Everything on one
+                        tap.</h3>
+                    <p class="text-white/35 text-lg mt-4 max-w-lg font-light">From the front gate to the science lab —
+                        seamless, trackable interactions across your entire campus.</p>
+                </div>
+                <div class="flex gap-3 shrink-0">
+                    <button id="prevBtn"
+                        class="w-11 h-11 rounded-full glass border border-violet-500/20 flex items-center justify-center text-white/50 hover:text-white hover:border-violet-500/50 transition-all">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7">
+                            </path>
+                        </svg>
+                    </button>
+                    <button id="nextBtn"
+                        class="w-11 h-11 rounded-full btn-primary flex items-center justify-center text-white">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7">
+                            </path>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="slider"
+            class="flex gap-5 px-4 sm:px-8 overflow-x-auto snap-x snap-mandatory no-scrollbar pb-10 pt-2 relative z-10">
+
+            <!-- Card: Canteen -->
+            <div
+                class="snap-center shrink-0 w-[85vw] sm:w-[380px] glass feat-card rounded-3xl p-7 border border-violet-500/15 relative overflow-hidden">
+                <div
+                    class="absolute top-0 right-0 w-32 h-32 rounded-full bg-indigo-500/10 blur-2xl pointer-events-none">
+                </div>
+                <div
+                    class="w-12 h-12 rounded-2xl bg-indigo-500/15 flex items-center justify-center text-indigo-400 mb-7 icon-glow">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z">
+                        </path>
+                    </svg>
+                </div>
+                <h4 class="font-display font-bold text-white text-xl mb-3">Smart Canteen POS</h4>
+                <p class="text-white/35 text-sm leading-relaxed mb-7 font-light">Cashless tap transactions via tablet
+                    kiosks. High-speed queue processing with smart cart limits.</p>
+                <ul class="space-y-2.5 text-sm text-white/55">
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Parent UPI / Card Top-ups</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Cash-to-wallet counter option</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Real-time balance visibility</li>
+                </ul>
+            </div>
+
+            <!-- Card: Gate -->
+            <div
+                class="snap-center shrink-0 w-[85vw] sm:w-[380px] glass feat-card rounded-3xl p-7 border border-violet-500/15 relative overflow-hidden">
+                <div
+                    class="absolute top-0 right-0 w-32 h-32 rounded-full bg-violet-500/10 blur-2xl pointer-events-none">
+                </div>
+                <div
+                    class="w-12 h-12 rounded-2xl bg-violet-500/15 flex items-center justify-center text-violet-400 mb-7 icon-glow">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m3-4h1m-1 4h1">
+                        </path>
+                    </svg>
+                </div>
+                <h4 class="font-display font-bold text-white text-xl mb-3">Gate In/Out Logic</h4>
+                <p class="text-white/35 text-sm leading-relaxed mb-7 font-light">Instant tap-based entry and exit
+                    recording, securing every perimeter point automatically.</p>
+                <ul class="space-y-2.5 text-sm text-white/55">
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Replaces manual attendance</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Real-time status for admins</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Daily arrival reports</li>
+                </ul>
+            </div>
+
+            <!-- Card: Bus -->
+            <div
+                class="snap-center shrink-0 w-[85vw] sm:w-[380px] glass feat-card rounded-3xl p-7 border border-violet-500/15 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 rounded-full bg-amber-500/10 blur-2xl pointer-events-none">
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-amber-500/15 flex items-center justify-center text-amber-400 mb-7"
+                    style="filter: drop-shadow(0 0 8px rgba(245,158,11,0.5))">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                    </svg>
+                </div>
+                <h4 class="font-display font-bold text-white text-xl mb-3">Bus Tracking</h4>
+                <p class="text-white/35 text-sm leading-relaxed mb-7 font-light">Peace of mind for parents with
+                    tap-in/tap-out logs on the entire school transport fleet.</p>
+                <ul class="space-y-2.5 text-sm text-white/55">
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Boarding & exit logs</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> WhatsApp/SMS to parents</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Last known location flagged</li>
+                </ul>
+            </div>
+
+            <!-- Card: Library -->
+            <div
+                class="snap-center shrink-0 w-[85vw] sm:w-[380px] glass feat-card rounded-3xl p-7 border border-violet-500/15 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 rounded-full bg-teal-500/10 blur-2xl pointer-events-none">
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-teal-500/15 flex items-center justify-center text-teal-400 mb-7"
+                    style="filter: drop-shadow(0 0 8px rgba(45,212,191,0.5))">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                        </path>
+                    </svg>
+                </div>
+                <h4 class="font-display font-bold text-white text-xl mb-3">Library Management</h4>
+                <p class="text-white/35 text-sm leading-relaxed mb-7 font-light">Completely replace manual ledgers with
+                    a tap-and-go system. Zero friction, full visibility.</p>
+                <ul class="space-y-2.5 text-sm text-white/55">
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Fast tap to issue & return</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Zero manual data entry</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Automated overdue alerts</li>
+                </ul>
+            </div>
+
+            <!-- Card: Facilities -->
+            <div
+                class="snap-center shrink-0 w-[85vw] sm:w-[380px] glass feat-card rounded-3xl p-7 border border-violet-500/15 relative overflow-hidden">
+                <div class="absolute top-0 right-0 w-32 h-32 rounded-full bg-pink-500/10 blur-2xl pointer-events-none">
+                </div>
+                <div class="w-12 h-12 rounded-2xl bg-pink-500/15 flex items-center justify-center text-pink-400 mb-7"
+                    style="filter: drop-shadow(0 0 8px rgba(244,114,182,0.5))">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z">
+                        </path>
+                    </svg>
+                </div>
+                <h4 class="font-display font-bold text-white text-xl mb-3">Facility Access</h4>
+                <p class="text-white/35 text-sm leading-relaxed mb-7 font-light">Protect specialized areas like labs,
+                    gyms, and IT rooms with strict role-based access rules.</p>
+                <ul class="space-y-2.5 text-sm text-white/55">
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Restrict unauthorized entry</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Timestamped student logs</li>
+                    <li class="flex items-center gap-2.5"><svg class="w-4 h-4 text-violet-400 shrink-0" fill="none"
+                            stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7">
+                            </path>
+                        </svg> Full audit trails</li>
+                </ul>
+            </div>
+
+            <div class="snap-center shrink-0 w-4"></div>
+        </div>
+    </section>
+
+
+    <!-- ═══ PLATFORM CAPABILITIES ═══ -->
+    <section id="platform" class="py-32 relative overflow-hidden" style="background: #080516;">
+        <div class="orb w-[500px] h-[500px] bottom-0 right-0"
+            style="background: radial-gradient(circle, rgba(99,102,241,0.2) 0%, transparent 70%); pointer-events:none;">
+        </div>
+        <div class="divider mb-0"></div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-8 py-32">
+            <div class="grid lg:grid-cols-2 gap-20 items-center">
+
+                <!-- Right content -->
+                <div class="reveal-right order-1 lg:order-2">
+                    <p class="text-violet-400 font-display font-semibold tracking-widest uppercase text-xs mb-3">
+                        Platform Engine</p>
+                    <h3
+                        class="font-display font-bold text-4xl md:text-5xl text-white mb-6 tracking-tight leading-tight">
+                        Robust architecture<br>
+                        <span class="grad-text-violet">for real-world chaos.</span>
+                    </h3>
+                    <p class="text-white/40 mb-12 text-lg font-light leading-relaxed">Campus Wi-Fi drops. Thousands of
+                        simultaneous taps. We built iMan specifically to handle this — and handle it smoothly.</p>
+
+                    <ul class="space-y-8">
+                        <li class="flex items-start gap-5 group">
+                            <div
+                                class="w-11 h-11 glass rounded-2xl border border-violet-500/20 flex items-center justify-center text-violet-400 shrink-0 group-hover:btn-primary transition-all duration-300">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-display font-bold text-white text-lg mb-2">True Offline Capability</h4>
+                                <p class="text-white/40 font-light leading-relaxed text-sm">Transactions securely cache
+                                    on kiosks during network outages and auto-sync the millisecond connectivity
+                                    restores.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-5 group">
+                            <div
+                                class="w-11 h-11 glass rounded-2xl border border-violet-500/20 flex items-center justify-center text-violet-400 shrink-0 group-hover:btn-primary transition-all duration-300">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z">
+                                    </path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-display font-bold text-white text-lg mb-2">360° Transparency Portals
+                                </h4>
+                                <p class="text-white/40 font-light leading-relaxed text-sm">Admin dashboard for
+                                    management, mobile portal for parents — real-time balances, transaction history, and
+                                    safety alerts.</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-5 group">
+                            <div
+                                class="w-11 h-11 glass rounded-2xl border border-violet-500/20 flex items-center justify-center text-violet-400 shrink-0 group-hover:btn-primary transition-all duration-300">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z">
+                                    </path>
+                                </svg>
+                            </div>
+                            <div>
+                                <h4 class="font-display font-bold text-white text-lg mb-2">Bulletproof Audit Trails</h4>
+                                <p class="text-white/40 font-light leading-relaxed text-sm">Every transaction logs
+                                    timestamp, operator ID, and balance delta. Cards are cheap, durable, and instantly
+                                    replaceable if lost.</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Left mockup -->
+                <div class="relative order-2 lg:order-1 reveal-left">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-tr from-violet-600/15 to-indigo-600/10 rounded-3xl blur-3xl scale-110">
+                    </div>
+                    <div class="relative glass rounded-3xl p-6 border border-violet-500/20 float"
+                        style="background: rgba(10, 8, 30, 0.8);">
+
+                        <div class="flex items-center justify-between mb-5 pb-4 border-b border-white/5">
+                            <p class="font-display font-semibold text-white text-sm">Insights Overview</p>
+                            <div class="flex items-center gap-2 text-xs text-white/30">
+                                <span>Today</span>
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Big stat -->
+                        <div class="mb-6">
+                            <p class="text-white/30 text-xs mb-1">Total Volume Processed</p>
+                            <p class="font-display font-bold text-4xl text-white">₹2,40,580</p>
+                            <div class="flex items-center gap-1.5 mt-1.5">
+                                <span class="text-green-400 text-xs font-medium">↑ 14.2%</span>
+                                <span class="text-white/25 text-xs">vs yesterday</span>
+                            </div>
+                        </div>
+
+                        <!-- Bar chart mockup -->
+                        <div class="flex items-end gap-2 h-24 mb-5">
+                            <div class="flex-1 rounded-t-lg shimmer-bar" style="height: 45%"></div>
+                            <div class="flex-1 rounded-t-lg shimmer-bar" style="height: 65%; animation-delay: 0.1s;">
+                            </div>
+                            <div class="flex-1 rounded-t-lg shimmer-bar" style="height: 40%; animation-delay: 0.2s;">
+                            </div>
+                            <div class="flex-1 rounded-t-lg shimmer-bar" style="height: 80%; animation-delay: 0.3s;">
+                            </div>
+                            <div class="flex-1 rounded-t-lg shimmer-bar" style="height: 55%; animation-delay: 0.4s;">
+                            </div>
+                            <div class="flex-1 rounded-t-lg bg-violet-500/70 rounded-t-lg" style="height: 100%;"></div>
+                            <div class="flex-1 rounded-t-lg shimmer-bar" style="height: 60%; animation-delay: 0.6s;">
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-white/20 text-xs mb-5 px-0.5">
+                            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span
+                                class="text-violet-400">Sat</span><span>Sun</span>
+                        </div>
+
+                        <!-- Module breakdown -->
+                        <div class="grid grid-cols-2 gap-2.5">
+                            <div class="glass-light rounded-xl p-3">
+                                <p class="text-white/30 text-xs mb-1">Canteen</p>
+                                <p class="font-display font-semibold text-white text-sm">₹98,400</p>
+                                <div class="mt-2 h-1 bg-white/5 rounded-full overflow-hidden">
+                                    <div class="h-full bg-indigo-500 rounded-full" style="width: 72%"></div>
+                                </div>
+                            </div>
+                            <div class="glass-light rounded-xl p-3">
+                                <p class="text-white/30 text-xs mb-1">Gate Passes</p>
+                                <p class="font-display font-semibold text-white text-sm">1,240</p>
+                                <div class="mt-2 h-1 bg-white/5 rounded-full overflow-hidden">
+                                    <div class="h-full bg-violet-500 rounded-full" style="width: 58%"></div>
+                                </div>
+                            </div>
+                            <div class="glass-light rounded-xl p-3">
+                                <p class="text-white/30 text-xs mb-1">Library</p>
+                                <p class="font-display font-semibold text-white text-sm">84 issues</p>
+                                <div class="mt-2 h-1 bg-white/5 rounded-full overflow-hidden">
+                                    <div class="h-full bg-teal-500 rounded-full" style="width: 33%"></div>
+                                </div>
+                            </div>
+                            <div class="glass-light rounded-xl p-3">
+                                <p class="text-white/30 text-xs mb-1">Bus Taps</p>
+                                <p class="font-display font-semibold text-white text-sm">326 taps</p>
+                                <div class="mt-2 h-1 bg-white/5 rounded-full overflow-hidden">
+                                    <div class="h-full bg-amber-500 rounded-full" style="width: 45%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+        <div class="divider mt-0"></div>
+    </section>
+
+
+    <!-- ═══ HOW IT WORKS ═══ -->
+    <section id="how-it-works" class="py-32 relative overflow-hidden" style="background: #05030f;">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8">
+
+            <div class="text-center max-w-3xl mx-auto mb-24 reveal">
+                <p class="text-violet-400 font-display font-semibold tracking-widest uppercase text-xs mb-3">Process</p>
+                <h2 class="font-display font-bold text-4xl md:text-5xl text-white mb-5 tracking-tight">Roll out in
+                    weeks.</h2>
+                <p class="text-white/40 text-lg font-light">A simple 3-step lifecycle designed for zero friction.</p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 relative">
+                <!-- Connecting lines (desktop) -->
+                <div class="hidden md:block absolute top-16 left-[22%] right-[22%] h-px step-line z-0"></div>
+
+                <!-- Step 1 -->
+                <div class="relative z-10 text-center reveal d1">
+                    <div
+                        class="w-32 h-32 mx-auto glass rounded-full flex items-center justify-center mb-8 border border-violet-500/20 relative">
+                        <span class="font-display font-bold text-4xl grad-text-violet">01</span>
+                        <div class="absolute inset-0 rounded-full border border-violet-500/20 pulse-ring"></div>
+                    </div>
+                    <h4 class="font-display font-bold text-white text-xl mb-4">Setup & Issue</h4>
+                    <p class="text-white/35 font-light leading-relaxed text-sm px-6">Admin bulk-uploads data via CSV.
+                        Custom-branded RFID smart cards are issued to each member instantly.</p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="relative z-10 text-center reveal d2">
+                    <div
+                        class="w-32 h-32 mx-auto btn-primary rounded-full flex items-center justify-center mb-8 relative">
+                        <span class="font-display font-bold text-4xl text-white">02</span>
+                        <div class="absolute inset-0 rounded-full border-2 border-violet-400/40 pulse-ring"
+                            style="animation-delay: 0.5s;"></div>
+                    </div>
+                    <h4 class="font-display font-bold text-white text-xl mb-4">Tap & Transact</h4>
+                    <p class="text-white/35 font-light leading-relaxed text-sm px-6">Members tap at kiosks, gates, and
+                        vending machines. No phone or cash required — just the card.</p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="relative z-10 text-center reveal d3">
+                    <div
+                        class="w-32 h-32 mx-auto btn-amber rounded-full flex items-center justify-center mb-8 relative">
+                        <span class="font-display font-bold text-4xl text-white">03</span>
+                        <div class="absolute inset-0 rounded-full border-2 border-amber-400/40 pulse-ring"
+                            style="animation-delay: 1s;"></div>
+                    </div>
+                    <h4 class="font-display font-bold text-white text-xl mb-4">Monitor & Top-up</h4>
+                    <p class="text-white/35 font-light leading-relaxed text-sm px-6">Admins monitor via dashboard. Users
+                        top-up via UPI and receive real-time gate and transaction alerts.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ═══ TESTIMONIAL ═══ -->
+    <section class="py-28 relative overflow-hidden" style="background: #080516;">
+        <div class="divider mb-0"></div>
+        <div class="orb w-[600px] h-[400px] -bottom-20 left-1/2 -translate-x-1/2 opacity-50"
+            style="background: radial-gradient(ellipse, rgba(109,40,217,0.18) 0%, transparent 70%); pointer-events: none;">
+        </div>
+
+        <div class="max-w-4xl mx-auto px-4 text-center relative z-10 py-28 reveal">
+            <div
+                class="w-12 h-12 mx-auto glass rounded-2xl flex items-center justify-center text-violet-400 mb-8 border border-violet-500/20">
+                <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                    <path
+                        d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z">
+                    </path>
+                </svg>
+            </div>
+            <blockquote class="font-display text-2xl md:text-3xl font-medium text-white/80 mb-10 leading-relaxed">
+                "Implementing iMan completely transformed our canteen operations. The queues dropped significantly, and
+                parents love having full visibility. The offline mode is a lifesaver."
+            </blockquote>
+            <div class="flex flex-col items-center">
+                <div class="w-14 h-14 rounded-full glass border border-violet-500/20 mb-3 overflow-hidden">
+                    <img src="https://images.unsplash.com/photo-1560250097-0b93528c311a?ixlib=rb-4.0.3&auto=format&fit=crop&w=256&q=80"
+                        alt="Principal" class="w-full h-full object-cover opacity-80">
+                </div>
+                <div class="font-display font-bold text-white">Dr. S. K. Verma</div>
+                <div class="text-white/30 text-sm font-light mt-0.5">Principal, Oakridge International (Placeholder)
+                </div>
+            </div>
+        </div>
+        <div class="divider mt-0"></div>
+    </section>
+
+
+    <!-- ═══ CTA ═══ -->
+    <section id="cta" class="py-32 relative overflow-hidden" style="background: #05030f;">
+        <div class="orb w-[700px] h-[700px] top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+            style="background: radial-gradient(circle, rgba(109,40,217,0.25) 0%, rgba(99,102,241,0.12) 40%, transparent 70%); pointer-events: none;">
+        </div>
+        <div class="dot-grid absolute inset-0 opacity-30 pointer-events-none"></div>
+
+        <div class="max-w-3xl mx-auto px-4 text-center relative z-10 reveal">
+            <p class="text-violet-400 font-display font-semibold tracking-widest uppercase text-xs mb-4">Get Started</p>
+            <h2 class="font-display font-bold text-5xl md:text-6xl text-white mb-6 tracking-tight leading-tight">
+                Ready to unify<br>your campus?
+            </h2>
+            <p class="text-white/40 text-lg mb-12 font-light max-w-xl mx-auto leading-relaxed">Schedule a personalized
+                demo to see how iMan can be tailored to your institution's specific needs.</p>
+
+            <div class="flex flex-col sm:flex-row justify-center items-center gap-4">
+                <a href="mailto:contact@iman.app"
+                    class="btn-amber text-white font-semibold px-10 py-4 rounded-xl text-base w-full sm:w-auto">
+                    Book a Campus Demo
+                </a>
+                <a href="https://iman-lldhk.ondigitalocean.app/kiosk" target="_blank"
+                    class="btn-ghost text-white/70 font-medium px-8 py-4 rounded-xl text-base flex items-center justify-center gap-2 w-full sm:w-auto">
+                    Try Live Kiosk
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                    </svg>
+                </a>
+            </div>
+
+            <div class="mt-12 flex items-center justify-center gap-8 text-xs text-white/25">
+                <div class="flex items-center gap-2"><svg class="w-4 h-4 text-green-400" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg> Full Implementation</div>
+                <div class="flex items-center gap-2"><svg class="w-4 h-4 text-green-400" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg> Staff Training</div>
+                <div class="flex items-center gap-2"><svg class="w-4 h-4 text-green-400" fill="none"
+                        stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                    </svg> 24/7 Support</div>
+            </div>
+        </div>
+    </section>
+
+
+    <!-- ═══ FOOTER ═══ -->
+    <footer style="background: #03020b; border-top: 1px solid rgba(139,92,246,0.1);" class="pt-20 pb-10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-8">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-12 mb-16">
+                <div class="col-span-1 md:col-span-4">
+                    <div class="flex items-center gap-3 mb-5 cursor-pointer"
+                        onclick="window.scrollTo({top:0,behavior:'smooth'})">
+                        <div class="w-8 h-8 rounded-lg btn-primary flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"
+                                    d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0">
+                                </path>
+                            </svg>
+                        </div>
+                        <span class="font-display font-bold text-xl text-white tracking-tight">iMan</span>
+                    </div>
+                    <p class="text-white/25 text-sm leading-relaxed font-light">One Card. Every Door. Every
+                        Transaction.<br>Smart card infrastructure for campuses, gyms, and institutions.</p>
+                </div>
+
+                <div class="col-span-1 md:col-span-2 md:col-start-6">
+                    <h4 class="font-display font-semibold text-white/70 text-sm mb-5">Modules</h4>
+                    <ul class="space-y-3 text-sm text-white/30 font-light">
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Smart Canteen POS</a></li>
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Library Management</a></li>
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Bus Tracking</a></li>
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Facility Access</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-span-1 md:col-span-2">
+                    <h4 class="font-display font-semibold text-white/70 text-sm mb-5">Company</h4>
+                    <ul class="space-y-3 text-sm text-white/30 font-light">
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">About</a></li>
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Security</a></li>
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Hardware Specs</a></li>
+                        <li><a href="#" class="hover:text-violet-400 transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+
+                <div class="col-span-1 md:col-span-3">
+                    <h4 class="font-display font-semibold text-white/70 text-sm mb-5">Portals</h4>
+                    <ul class="space-y-3 text-sm text-white/30 font-light">
+                        <li><a href="#" class="hover:text-white transition-colors flex items-center gap-1.5">Admin Login
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14">
+                                    </path>
+                                </svg></a></li>
+                        <li><a href="#" class="hover:text-white transition-colors flex items-center gap-1.5">Parent
+                                Portal <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14">
+                                    </path>
+                                </svg></a></li>
+                        <li class="mt-3">
+                            <a href="https://iman-lldhk.ondigitalocean.app/kiosk" target="_blank"
+                                class="inline-flex items-center gap-2 text-amber-400 hover:text-amber-300 transition-colors font-medium glass px-3 py-2 rounded-xl border border-amber-500/20 text-xs">
+                                Live Kiosk Demo
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M17 8l4 4m0 0l-4 4m4-4H3"></path>
+                                </svg>
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="divider mb-8"></div>
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white/20 font-light">
+                <p>© 2025 iMan Systems. All rights reserved.</p>
+                <div class="flex gap-6">
+                    <a href="#" class="hover:text-white/50 transition-colors">Privacy Policy</a>
+                    <a href="#" class="hover:text-white/50 transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+
+    <script>
+        // Scroll reveal
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
+        }, { threshold: 0.12 });
+        document.querySelectorAll('.reveal, .reveal-left, .reveal-right').forEach(el => observer.observe(el));
+
+        // Slider
+        const slider = document.getElementById('slider');
+        document.getElementById('nextBtn').addEventListener('click', () => {
+            slider.scrollBy({ left: 405, behavior: 'smooth' });
+        });
+        document.getElementById('prevBtn').addEventListener('click', () => {
+            slider.scrollBy({ left: -405, behavior: 'smooth' });
+        });
+
+        // Navbar scroll
+        const navbar = document.getElementById('navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 60) {
+                navbar.classList.add('pt-3');
+                navbar.classList.remove('pt-5');
+            } else {
+                navbar.classList.add('pt-5');
+                navbar.classList.remove('pt-3');
+            }
+        });
+    </script>
+</body>
+
+</html>
